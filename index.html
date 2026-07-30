@@ -1,1 +1,1181 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vibe Arcade - 플래시 게임 미니 천국</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            400: '#38bdf8',
+                            500: '#06b6d4',
+                            600: '#0891b2',
+                            900: '#0f172a',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans KR', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;600;800&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #0b0f19;
+            color: #f1f5f9;
+        }
+        .pixel-font {
+            font-family: 'Press Start 2P', cursive;
+        }
+        .glass-card {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .glass-card:hover {
+            border-color: rgba(56, 189, 248, 0.4);
+            box-shadow: 0 10px 25px -5px rgba(14, 165, 233, 0.15);
+        }
+        /* Canvas Responsive Styling */
+        canvas {
+            touch-action: manipulation;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #0ea5e9;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 antialiased selection:bg-cyan-500 selection:text-white">
 
+    <!-- Header Navbar -->
+    <header class="sticky top-0 z-40 bg-slate-900/80 backdrop-blur-md border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <!-- Logo -->
+            <div class="flex items-center gap-3 cursor-pointer" onclick="switchCategory('all')">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-indigo-600 flex items-center justify-center text-white shadow-lg shadow-cyan-500/30">
+                    <i class="fa-solid font-bold text-xl fa-gamepad"></i>
+                </div>
+                <div>
+                    <span class="text-xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-indigo-400">VIBE ARCADE</span>
+                    <span class="hidden sm:inline-block text-xs bg-slate-800 text-cyan-400 px-2 py-0.5 rounded-full ml-2 border border-cyan-500/30 font-semibold">MINI GAMES</span>
+                </div>
+            </div>
+
+            <!-- Search Bar -->
+            <div class="flex-1 max-w-md relative hidden md:block">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                <input type="text" id="searchInput" onkeyup="handleSearch()" placeholder="게임 이름이나 태그를 검색해보세요..." 
+                    class="w-full bg-slate-950/80 border border-slate-700/70 rounded-full pl-10 pr-4 py-1.5 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition">
+            </div>
+
+            <!-- Header Action Buttons -->
+            <div class="flex items-center gap-2">
+                <button onclick="openScoreboardModal()" class="px-3 py-1.5 text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-amber-400 rounded-lg border border-amber-500/20 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-trophy text-amber-400"></i>
+                    <span>랭킹/기록</span>
+                </button>
+                <button onclick="toggleFavoriteFilter()" id="favFilterBtn" class="px-3 py-1.5 text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg border border-slate-700 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-heart text-pink-500"></i>
+                    <span class="hidden sm:inline">즐겨찾기</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Layout -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8">
+
+        <!-- Hero Welcome Banner -->
+        <section class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 border border-indigo-500/20 p-6 sm:p-8 shadow-2xl">
+            <div class="absolute -right-10 -bottom-10 w-64 h-64 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="absolute right-1/3 top-0 w-48 h-48 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none"></div>
+            
+            <div class="relative z-10 max-w-2xl">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-xs font-semibold mb-3">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> 바이브 코딩으로 제작된 미니 웹 게임 모음
+                </div>
+                <h1 class="text-2xl sm:text-4xl font-black text-white tracking-tight leading-tight mb-2">
+                    추억의 플래시 게임 감성을 <br class="hidden sm:block">
+                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-sky-300 to-indigo-400">웹 브라우저에서 바로 즐기세요!</span>
+                </h1>
+                <p class="text-slate-400 text-sm sm:text-base mb-5 leading-relaxed">
+                    설치 없이 클라이언트 사이드에서 작동하는 가벼운 미니 게임들입니다. 최고 점수를 갱신하고 친구들과 기록을 겨뤄보세요!
+                </p>
+                <div class="flex flex-wrap gap-3">
+                    <button onclick="launchGame('snake')" class="px-5 py-2.5 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold rounded-xl shadow-lg shadow-cyan-500/25 transition transform active:scale-95 flex items-center gap-2">
+                        <i class="fa-solid fa-play"></i> 인기게임 '뱀 게임' 시작하기
+                    </button>
+                    <button onclick="launchGame('animal')" class="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold rounded-xl border border-slate-700 transition flex items-center gap-2">
+                        <i class="fa-solid fa-face-smile"></i> 동물상 테스트 해보기
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Search Bar (Mobile Only View) -->
+        <div class="block md:hidden">
+            <div class="relative w-full">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                <input type="text" id="searchInputMobile" onkeyup="handleSearch(true)" placeholder="게임 이름 검색..." 
+                    class="w-full bg-slate-900 border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-500">
+            </div>
+        </div>
+
+        <!-- Category Nav Filter Tabs -->
+        <div class="flex items-center justify-between gap-4 border-b border-slate-800/80 pb-4 overflow-x-auto scrollbar-none">
+            <div class="flex items-center space-x-2 min-w-max" id="categoryNav">
+                <button onclick="switchCategory('all')" data-cat="all" class="cat-btn px-4 py-2 rounded-xl text-sm font-semibold transition bg-cyan-500 text-white shadow-md shadow-cyan-500/20">
+                    🔥 전체보기
+                </button>
+                <button onclick="switchCategory('arcade')" data-cat="arcade" class="cat-btn px-4 py-2 rounded-xl text-sm font-semibold transition bg-slate-900 text-slate-400 hover:text-slate-200 hover:bg-slate-800">
+                    🕹️ 아케이드
+                </button>
+                <button onclick="switchCategory('puzzle')" data-cat="puzzle" class="cat-btn px-4 py-2 rounded-xl text-sm font-semibold transition bg-slate-900 text-slate-400 hover:text-slate-200 hover:bg-slate-800">
+                    🧩 퍼즐/두뇌
+                </button>
+                <button onclick="switchCategory('test')" data-cat="test" class="cat-btn px-4 py-2 rounded-xl text-sm font-semibold transition bg-slate-900 text-slate-400 hover:text-slate-200 hover:bg-slate-800">
+                    ✨ 테스트/심리
+                </button>
+            </div>
+            <div class="text-xs text-slate-500 font-medium shrink-0 hidden sm:block" id="gameCountBadge">
+                총 6개의 게임
+            </div>
+        </div>
+
+        <!-- Games Grid Layout -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" id="gamesGrid">
+            <!-- Dynamic game cards rendered by JavaScript -->
+        </section>
+    </main>
+
+    <!-- GAME PLAYER MODAL -->
+    <div id="gameModal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden flex items-center justify-center p-2 sm:p-4">
+        <div class="relative w-full max-w-4xl bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[95vh]">
+            
+            <!-- Modal Header -->
+            <div class="px-4 py-3 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <span id="modalGameIcon" class="text-2xl">🕹️</span>
+                    <div>
+                        <h3 id="modalGameTitle" class="font-bold text-slate-100 text-base sm:text-lg leading-tight">게임 제목</h3>
+                        <p id="modalGameDesc" class="text-xs text-slate-400">게임 설명을 불러오는 중...</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="toggleModalFullscreen()" title="화면 조율" class="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800">
+                        <i class="fa-solid fa-expand"></i>
+                    </button>
+                    <button onclick="closeGameModal()" class="p-2 text-slate-400 hover:text-rose-400 rounded-lg hover:bg-slate-800 text-xl font-bold transition">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Modal Game Stage Canvas Viewport -->
+            <div class="relative flex-1 bg-slate-950 flex items-center justify-center min-h-[340px] max-h-[620px] overflow-auto p-2" id="gameContainer">
+                <!-- Active game canvas / element gets injected here dynamically -->
+            </div>
+
+            <!-- Modal Controls Footer -->
+            <div class="px-4 py-3 bg-slate-900 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+                <div class="flex items-center gap-4">
+                    <span><i class="fa-solid fa-trophy text-amber-400 mr-1"></i> 최고 점수: <strong id="modalHighScore" class="text-slate-200 font-bold">0</strong></span>
+                    <span id="gameControlHint" class="hidden sm:inline-block"><i class="fa-solid fa-keyboard mr-1"></i> 키보드/터치 조작 가능</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="restartCurrentGame()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold rounded-lg transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-rotate-right"></i> 다시 시작
+                    </button>
+                    <button onclick="closeGameModal()" class="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white font-semibold rounded-lg transition">
+                        닫기
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCOREBOARD MODAL -->
+    <div id="scoreModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl relative">
+            <button onclick="closeScoreboardModal()" class="absolute right-4 top-4 text-slate-400 hover:text-white">
+                <i class="fa-solid fa-xmark text-xl"></i>
+            </button>
+            <div class="flex items-center gap-3 mb-5">
+                <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/30">
+                    <i class="fa-solid fa-trophy text-xl"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-lg text-white">나의 전적 & 최고 점수</h3>
+                    <p class="text-xs text-slate-400">브라우저에 기록된 개인 명예의 전당</p>
+                </div>
+            </div>
+
+            <div class="space-y-3" id="scoreboardList">
+                <!-- Dynamically populated scores -->
+            </div>
+
+            <button onclick="clearScoreHistory()" class="mt-6 w-full py-2 bg-slate-800 hover:bg-rose-950 hover:text-rose-300 text-slate-400 text-xs font-semibold rounded-xl border border-slate-700 transition">
+                <i class="fa-solid fa-trash-can mr-1"></i> 기록 전체 초기화
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 bg-slate-800 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toastMsg" class="text-sm font-medium">메시지</span>
+    </div>
+
+    <script>
+        // Game Registry Database
+        const GAMES_DATA = [
+            {
+                id: 'snake',
+                title: '클래식 뱀 게임 (Snake)',
+                category: 'arcade',
+                categoryLabel: '아케이드',
+                tags: ['클래식', '반응속도', '레트로'],
+                icon: '🐍',
+                desc: '사과를 먹어 몸집을 키우세요! 벽이나 자신의 몸에 부딪히지 않게 조심하세요.',
+                rating: 4.9,
+                playCount: '12.4k',
+                bgGradient: 'from-emerald-900/60 to-slate-900',
+                accentColor: 'text-emerald-400'
+            },
+            {
+                id: 'animal',
+                title: 'AI Vibe 동물상 테스트',
+                category: 'test',
+                categoryLabel: '테스트',
+                tags: ['심리테스트', '얼굴상', '재미'],
+                icon: '🐶',
+                desc: '특징 선택 질문으로 알아보는 나의 퍼스널 동물상! 강아지, 고양이, 곰 등 나의 매력 유형은?',
+                rating: 4.8,
+                playCount: '28.1k',
+                bgGradient: 'from-amber-900/60 to-slate-900',
+                accentColor: 'text-amber-400'
+            },
+            {
+                id: 'flappy',
+                title: '플래피 버드 (Flappy Bird)',
+                category: 'arcade',
+                categoryLabel: '아케이드',
+                tags: ['중독성', '점프', '타이밍'],
+                icon: '🐦',
+                desc: '파이프 장애물을 피해 하늘을 나는 플래피 버드! 집중력과 점프 타이밍이 관건.',
+                rating: 4.7,
+                playCount: '18.9k',
+                bgGradient: 'from-sky-900/60 to-slate-900',
+                accentColor: 'text-sky-400'
+            },
+            {
+                id: 'reaction',
+                title: '순발력 테스트 (Reaction Time)',
+                category: 'test',
+                categoryLabel: '테스트',
+                tags: ['반응속도', '밀리초', '집중'],
+                icon: '⚡',
+                desc: '빨간색에서 초록색으로 바뀔 때 최대한 빨리 클릭하세요! 당신의 뇌 반응속도는 몇 ms?',
+                rating: 4.9,
+                playCount: '15.2k',
+                bgGradient: 'from-rose-900/60 to-slate-900',
+                accentColor: 'text-rose-400'
+            },
+            {
+                id: 'memory',
+                title: '동물 카드 뒤집기 (Memory Match)',
+                category: 'puzzle',
+                categoryLabel: '퍼즐',
+                tags: ['기억력', '짝맞추기', '두뇌'],
+                icon: '🃏',
+                desc: '숨겨진 동물 카드들의 위치를 기억하고 짝을 맞춰보세요. 최소 턴으로 성공해볼까요?',
+                rating: 4.6,
+                playCount: '9.8k',
+                bgGradient: 'from-purple-900/60 to-slate-900',
+                accentColor: 'text-purple-400'
+            },
+            {
+                id: 'color',
+                title: '다른 색깔 찾기 (Color Master)',
+                category: 'puzzle',
+                categoryLabel: '퍼즐',
+                tags: ['관찰력', '타임어택', '시력'],
+                icon: '🎨',
+                desc: '미세하게 다른 한 가지 색상 타일을 순간 관찰로 찾아내세요! 레벨이 높아질수록 세밀해집니다.',
+                rating: 4.8,
+                playCount: '11.3k',
+                bgGradient: 'from-indigo-900/60 to-slate-900',
+                accentColor: 'text-indigo-400'
+            }
+        ];
+
+        // Global State variables
+        let currentFilterCategory = 'all';
+        let favorites = JSON.parse(localStorage.getItem('vibe_arcade_favs') || '[]');
+        let activeGameId = null;
+        let gameLoopTimer = null;
+
+        // Initialize App on DOM Load
+        document.addEventListener('DOMContentLoaded', () => {
+            renderGameCards(GAMES_DATA);
+        });
+
+        // Render Game Cards
+        function renderGameCards(games) {
+            const grid = document.getElementById('gamesGrid');
+            grid.innerHTML = '';
+
+            if (games.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full py-16 text-center text-slate-500">
+                        <i class="fa-solid fa-ghost text-4xl mb-3"></i>
+                        <p class="text-base font-semibold">검색 조건에 맞는 게임이 없습니다.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            games.forEach(game => {
+                const isFav = favorites.includes(game.id);
+                const highScore = localStorage.getItem(`high_score_${game.id}`) || 0;
+
+                const card = document.createElement('div');
+                card.className = 'glass-card rounded-2xl p-5 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 group relative overflow-hidden';
+                
+                card.innerHTML = `
+                    <div class="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br ${game.bgGradient} opacity-30 rounded-full blur-2xl pointer-events-none group-hover:opacity-60 transition"></div>
+                    
+                    <div>
+                        <!-- Card Top Bar -->
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-800 text-slate-300 border border-slate-700/60">
+                                    ${game.categoryLabel}
+                                </span>
+                                ${highScore > 0 ? `<span class="text-xs text-amber-400 font-bold"><i class="fa-solid fa-trophy mr-1"></i>${highScore}</span>` : ''}
+                            </div>
+                            <button onclick="toggleFavorite(event, '${game.id}')" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 transition hover:text-pink-500">
+                                <i class="${isFav ? 'fa-solid text-pink-500' : 'fa-regular'} fa-heart text-base"></i>
+                            </button>
+                        </div>
+
+                        <!-- Card Body -->
+                        <div class="flex items-start gap-4 mb-3">
+                            <div class="w-14 h-14 rounded-2xl bg-slate-900 border border-slate-700/80 flex items-center justify-center text-3xl shadow-inner group-hover:scale-110 transition duration-300">
+                                ${game.icon}
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-100 text-lg group-hover:${game.accentColor} transition">${game.title}</h3>
+                                <div class="flex items-center gap-3 text-xs text-slate-400 mt-1">
+                                    <span><i class="fa-solid fa-star text-amber-400 mr-1"></i>${game.rating}</span>
+                                    <span><i class="fa-solid fa-gamepad text-slate-500 mr-1"></i>${game.playCount}회 플레이</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <p class="text-xs text-slate-400 line-clamp-2 leading-relaxed mb-4">
+                            ${game.desc}
+                        </p>
+                    </div>
+
+                    <!-- Bottom Tags & Action -->
+                    <div>
+                        <div class="flex flex-wrap gap-1.5 mb-4">
+                            ${game.tags.map(t => `<span class="text-[10px] text-slate-400 bg-slate-900/80 px-2 py-0.5 rounded-md">#${t}</span>`).join('')}
+                        </div>
+                        <button onclick="launchGame('${game.id}')" class="w-full py-2.5 bg-slate-800 group-hover:bg-gradient-to-r group-hover:from-cyan-500 group-hover:to-blue-600 group-hover:text-white text-cyan-400 border border-slate-700 group-hover:border-transparent font-bold text-sm rounded-xl transition-all duration-300 flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-play"></i> 게임 시작하기
+                        </button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+
+            document.getElementById('gameCountBadge').textContent = `총 ${games.length}개의 게임`;
+        }
+
+        // Filter games by category
+        function switchCategory(cat) {
+            currentFilterCategory = cat;
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                if (btn.dataset.cat === cat) {
+                    btn.className = 'cat-btn px-4 py-2 rounded-xl text-sm font-semibold transition bg-cyan-500 text-white shadow-md shadow-cyan-500/20';
+                } else {
+                    btn.className = 'cat-btn px-4 py-2 rounded-xl text-sm font-semibold transition bg-slate-900 text-slate-400 hover:text-slate-200 hover:bg-slate-800';
+                }
+            });
+
+            filterAndRender();
+        }
+
+        // Search handler
+        function handleSearch(isMobile = false) {
+            filterAndRender();
+        }
+
+        // Favorites Filter Toggle
+        let favOnly = false;
+        function toggleFavoriteFilter() {
+            favOnly = !favOnly;
+            const btn = document.getElementById('favFilterBtn');
+            if (favOnly) {
+                btn.classList.add('bg-pink-950', 'border-pink-500/40', 'text-pink-300');
+                showToast('즐겨찾기한 게임만 모아봅니다.');
+            } else {
+                btn.classList.remove('bg-pink-950', 'border-pink-500/40', 'text-pink-300');
+            }
+            filterAndRender();
+        }
+
+        function filterAndRender() {
+            const query = (document.getElementById('searchInput').value || document.getElementById('searchInputMobile').value || '').toLowerCase().trim();
+
+            let filtered = GAMES_DATA.filter(game => {
+                const matchCategory = (currentFilterCategory === 'all') || (game.category === currentFilterCategory);
+                const matchQuery = game.title.toLowerCase().includes(query) || game.tags.some(t => t.toLowerCase().includes(query));
+                const matchFav = !favOnly || favorites.includes(game.id);
+                return matchCategory && matchQuery && matchFav;
+            });
+
+            renderGameCards(filtered);
+        }
+
+        // Toggle Favorite Heart
+        function toggleFavorite(e, gameId) {
+            e.stopPropagation();
+            if (favorites.includes(gameId)) {
+                favorites = favorites.filter(id => id !== gameId);
+                showToast('즐겨찾기에서 제거되었습니다.');
+            } else {
+                favorites.push(gameId);
+                showToast('즐겨찾기에 추가되었습니다!');
+            }
+            localStorage.setItem('vibe_arcade_favs', JSON.stringify(favorites));
+            filterAndRender();
+        }
+
+        // Toast message utility
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+                toast.classList.remove('translate-y-0', 'opacity-100');
+            }, 2500);
+        }
+
+        // Scoreboard Modal Logic
+        function openScoreboardModal() {
+            const list = document.getElementById('scoreboardList');
+            list.innerHTML = '';
+
+            GAMES_DATA.forEach(game => {
+                const score = localStorage.getItem(`high_score_${game.id}`) || '-';
+                const item = document.createElement('div');
+                item.className = 'flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs';
+                item.innerHTML = `
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-xl">${game.icon}</span>
+                        <span class="font-semibold text-slate-200">${game.title}</span>
+                    </div>
+                    <span class="font-bold text-cyan-400 text-sm">${score}</span>
+                `;
+                list.appendChild(item);
+            });
+
+            document.getElementById('scoreModal').classList.remove('hidden');
+        }
+
+        function closeScoreboardModal() {
+            document.getElementById('scoreModal').classList.add('hidden');
+        }
+
+        function clearScoreHistory() {
+            GAMES_DATA.forEach(g => localStorage.removeItem(`high_score_${g.id}`));
+            showToast('모든 기록이 초기화되었습니다.');
+            openScoreboardModal();
+            filterAndRender();
+        }
+
+        // Save highscore helper
+        function saveHighScore(gameId, score) {
+            const current = parseInt(localStorage.getItem(`high_score_${gameId}`) || '0');
+            if (score > current) {
+                localStorage.setItem(`high_score_${gameId}`, score);
+                showToast(`🎉 새로운 최고 기록 달성: ${score}점!`);
+                const scoreElem = document.getElementById('modalHighScore');
+                if (scoreElem) scoreElem.textContent = score;
+            }
+        }
+
+        // Game Modal Launcher
+        function launchGame(gameId) {
+            const game = GAMES_DATA.find(g => g.id === gameId);
+            if (!game) return;
+
+            activeGameId = gameId;
+            document.getElementById('modalGameIcon').textContent = game.icon;
+            document.getElementById('modalGameTitle').textContent = game.title;
+            document.getElementById('modalGameDesc').textContent = game.desc;
+
+            const highScore = localStorage.getItem(`high_score_${gameId}`) || 0;
+            document.getElementById('modalHighScore').textContent = highScore;
+
+            const container = document.getElementById('gameContainer');
+            container.innerHTML = ''; // Clear existing game canvas/content
+
+            document.getElementById('gameModal').classList.remove('hidden');
+
+            // Launch specific game controller
+            switch (gameId) {
+                case 'snake': initSnakeGame(container); break;
+                case 'animal': initAnimalTestGame(container); break;
+                case 'flappy': initFlappyBirdGame(container); break;
+                case 'reaction': initReactionTestGame(container); break;
+                case 'memory': initMemoryMatchGame(container); break;
+                case 'color': initColorFindGame(container); break;
+            }
+        }
+
+        function closeGameModal() {
+            if (gameLoopTimer) clearInterval(gameLoopTimer);
+            document.getElementById('gameModal').classList.add('hidden');
+            document.getElementById('gameContainer').innerHTML = '';
+            activeGameId = null;
+        }
+
+        function restartCurrentGame() {
+            if (activeGameId) launchGame(activeGameId);
+        }
+
+        function toggleModalFullscreen() {
+            const elem = document.getElementById('gameContainer');
+            if (!document.fullscreenElement) {
+                elem.requestFullscreen().catch(err => console.log(err));
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+
+        // ==========================================
+        // GAME 1: CLASSIC SNAKE (뱀 게임)
+        // ==========================================
+        function initSnakeGame(container) {
+            container.innerHTML = `
+                <div class="flex flex-col items-center justify-center w-full max-w-lg">
+                    <div class="flex items-center justify-between w-full px-4 mb-2 text-xs text-slate-300 font-bold">
+                        <span>점수: <strong id="snakeScore" class="text-cyan-400 text-base">0</strong></span>
+                        <span class="text-slate-400">방향키 또는 아래 버튼 사용</span>
+                    </div>
+                    <canvas id="snakeCanvas" width="400" height="400" class="bg-slate-900 border-2 border-slate-700 rounded-xl max-w-full h-auto shadow-inner"></canvas>
+                    
+                    <!-- Mobile On-Screen D-Pad Controls -->
+                    <div class="grid grid-cols-3 gap-2 mt-4 w-48 sm:hidden">
+                        <div></div>
+                        <button onclick="triggerSnakeKey('ArrowUp')" class="p-3 bg-slate-800 text-slate-200 rounded-xl active:bg-cyan-600"><i class="fa-solid fa-arrow-up"></i></button>
+                        <div></div>
+                        <button onclick="triggerSnakeKey('ArrowLeft')" class="p-3 bg-slate-800 text-slate-200 rounded-xl active:bg-cyan-600"><i class="fa-solid fa-arrow-left"></i></button>
+                        <button onclick="triggerSnakeKey('ArrowDown')" class="p-3 bg-slate-800 text-slate-200 rounded-xl active:bg-cyan-600"><i class="fa-solid fa-arrow-down"></i></button>
+                        <button onclick="triggerSnakeKey('ArrowRight')" class="p-3 bg-slate-800 text-slate-200 rounded-xl active:bg-cyan-600"><i class="fa-solid fa-arrow-right"></i></button>
+                    </div>
+                </div>
+            `;
+
+            const canvas = document.getElementById('snakeCanvas');
+            const ctx = canvas.getContext('2d');
+            const grid = 20;
+            const count = canvas.width / grid;
+
+            let snake = [{ x: 10, y: 10 }];
+            let food = { x: 15, y: 15 };
+            let dx = 1;
+            let dy = 0;
+            let score = 0;
+            let gameOver = false;
+
+            function placeFood() {
+                food.x = Math.floor(Math.random() * count);
+                food.y = Math.floor(Math.random() * count);
+            }
+
+            window.triggerSnakeKey = function(key) {
+                if (key === 'ArrowUp' && dy === 0) { dx = 0; dy = -1; }
+                else if (key === 'ArrowDown' && dy === 0) { dx = 0; dy = 1; }
+                else if (key === 'ArrowLeft' && dx === 0) { dx = -1; dy = 0; }
+                else if (key === 'ArrowRight' && dx === 0) { dx = 1; dy = 0; }
+            };
+
+            const keyHandler = (e) => {
+                if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+                    e.preventDefault();
+                    triggerSnakeKey(e.key);
+                }
+            };
+            document.addEventListener('keydown', keyHandler);
+
+            if (gameLoopTimer) clearInterval(gameLoopTimer);
+            gameLoopTimer = setInterval(() => {
+                if (gameOver) return;
+
+                const head = { x: snake[0].x + dx, y: snake[0].y + dy };
+
+                // Wall collision check
+                if (head.x < 0 || head.x >= count || head.y < 0 || head.y >= count) {
+                    endGame();
+                    return;
+                }
+
+                // Self collision check
+                for (let i = 0; i < snake.length; i++) {
+                    if (snake[i].x === head.x && snake[i].y === head.y) {
+                        endGame();
+                        return;
+                    }
+                }
+
+                snake.unshift(head);
+
+                // Eat food
+                if (head.x === food.x && head.y === food.y) {
+                    score += 10;
+                    document.getElementById('snakeScore').textContent = score;
+                    placeFood();
+                } else {
+                    snake.pop();
+                }
+
+                // Draw
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                // Grid background guidelines
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 0.5;
+                for (let i = 0; i <= canvas.width; i += grid) {
+                    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, canvas.height); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(canvas.width, i); ctx.stroke();
+                }
+
+                // Draw Food
+                ctx.fillStyle = '#f43f5e';
+                ctx.beginPath();
+                ctx.arc(food.x * grid + grid/2, food.y * grid + grid/2, grid/2 - 2, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Draw Snake
+                snake.forEach((part, index) => {
+                    ctx.fillStyle = index === 0 ? '#38bdf8' : '#0284c7';
+                    ctx.fillRect(part.x * grid + 1, part.y * grid + 1, grid - 2, grid - 2);
+                });
+
+            }, 100);
+
+            function endGame() {
+                gameOver = true;
+                clearInterval(gameLoopTimer);
+                document.removeEventListener('keydown', keyHandler);
+                saveHighScore('snake', score);
+
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                ctx.fillStyle = '#f87171';
+                ctx.font = 'bold 22px Noto Sans KR';
+                ctx.textAlign = 'center';
+                ctx.fillText('게임 오버!', canvas.width / 2, canvas.height / 2 - 20);
+
+                ctx.fillStyle = '#f1f5f9';
+                ctx.font = '16px Noto Sans KR';
+                ctx.fillText(`최종 점수: ${score}점`, canvas.width / 2, canvas.height / 2 + 15);
+            }
+        }
+
+
+        // ==========================================
+        // GAME 2: ANIMAL FACE TEST (동물상 테스트)
+        // ==========================================
+        function initAnimalTestGame(container) {
+            const questions = [
+                {
+                    q: "친구들이 말하는 나의 가장 큰 외모적 특징은?",
+                    a: [
+                        { text: "동글동글하고 선하고 순수한 눈망울", type: "dog" },
+                        { text: "날카롭고 도도하지만 끌리는 분위기", type: "cat" },
+                        { text: "뚜렷한 이목구비와 개성 있는 마스크", type: "dino" },
+                        { text: "귀엽고 뽀얀 피부에 장난끼 넘치는 표정", type: "rabbit" }
+                    ]
+                },
+                {
+                    q: "처음 보는 사람에게서 들었던 첫인상은?",
+                    a: [
+                        { text: "친근하고 친해지기 쉬운 댕댕이 느낌", type: "dog" },
+                        { text: "차가워 보이지만 도도한 도시남녀", type: "cat" },
+                        { text: "시원시원하고 듬직하고 카리스마 넘침", type: "dino" },
+                        { text: "애교 많고 상큼해서 기분이 좋아짐", type: "rabbit" }
+                    ]
+                },
+                {
+                    q: "주로 선호하는 셀카 포즈나 사진 스타일은?",
+                    a: [
+                        { text: "해사하게 미소 짓는 남친/여친 짤 스타일", type: "dog" },
+                        { text: "무심한 듯 카메라를 응시하는 각도", type: "cat" },
+                        { text: "장난기 섞인 표정이나 자신감 넘치는 컷", type: "dino" },
+                        { text: "볼을 빵빵하게 부풀리거나 귀여운 포즈", type: "rabbit" }
+                    ]
+                }
+            ];
+
+            let step = 0;
+            let scores = { dog: 0, cat: 0, dino: 0, rabbit: 0 };
+
+            function renderQuizStep() {
+                if (step >= questions.length) {
+                    renderResult();
+                    return;
+                }
+
+                const item = questions[step];
+                container.innerHTML = `
+                    <div class="max-w-md w-full p-4 flex flex-col items-center">
+                        <div class="w-full bg-slate-800 h-2 rounded-full mb-6 overflow-hidden">
+                            <div class="bg-cyan-500 h-full transition-all duration-300" style="width: ${((step + 1) / questions.length) * 100}%"></div>
+                        </div>
+
+                        <span class="text-xs font-bold text-cyan-400 mb-2">질문 Q${step + 1} / ${questions.length}</span>
+                        <h3 class="text-lg font-bold text-white text-center mb-6">${item.q}</h3>
+
+                        <div class="w-full space-y-3">
+                            ${item.a.map((opt, i) => `
+                                <button onclick="selectAnimalAnswer('${opt.type}')" class="w-full p-4 rounded-xl bg-slate-900 border border-slate-700 hover:border-cyan-500 hover:bg-slate-800 text-left text-sm text-slate-200 font-medium transition active:scale-98">
+                                    ${opt.text}
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            window.selectAnimalAnswer = function(type) {
+                scores[type]++;
+                step++;
+                renderQuizStep();
+            };
+
+            function renderResult() {
+                let winner = 'dog';
+                let maxVal = -1;
+                for (let k in scores) {
+                    if (scores[k] > maxVal) {
+                        maxVal = scores[k];
+                        winner = k;
+                    }
+                }
+
+                const results = {
+                    dog: { name: '멍뭉이 강아지상 🐶', desc: '다정다감하며 모두에게 호감을 주는 친근한 스타일! 미소가 매력적인 당신은 분위기 메이커입니다.' },
+                    cat: { name: '도도한 시크 고양이상 🐱', desc: '알수록 빠져드는 반전 매력의 소유자! 도도해 보이지만 속정이 깊은 당신은 묘한 매력 덩어리.' },
+                    dino: { name: '카리스마 공룡상 🦖', desc: '뚜렷한 개성과 볼수록 매력적인 마스크! 확실한 자기 주장과 분위기로 사람들을 이끄는 리더형.' },
+                    rabbit: { name: '상큼발랄 토끼상 🐰', desc: '보는 것만으로 미소가 지어지는 귀염둥이! 사랑스러운 오라와 센스를 가진 볼매 타입.' }
+                };
+
+                const res = results[winner];
+                saveHighScore('animal', 100);
+
+                container.innerHTML = `
+                    <div class="max-w-md w-full p-6 text-center animate-fadeIn">
+                        <div class="text-6xl mb-4">✨</div>
+                        <h4 class="text-xs text-cyan-400 font-bold tracking-widest uppercase mb-1">분석 결과 발표</h4>
+                        <h2 class="text-2xl font-black text-white mb-3">${res.name}</h2>
+                        <p class="text-xs text-slate-300 bg-slate-900 border border-slate-800 p-4 rounded-xl leading-relaxed mb-6">
+                            ${res.desc}
+                        </p>
+                        <button onclick="initAnimalTestGame(document.getElementById('gameContainer'))" class="px-6 py-2.5 bg-cyan-600 hover:bg-cyan-500 text-white font-bold rounded-xl transition">
+                            <i class="fa-solid fa-rotate-right mr-1"></i> 다시 테스트하기
+                        </button>
+                    </div>
+                `;
+            }
+
+            renderQuizStep();
+        }
+
+
+        // ==========================================
+        // GAME 3: FLAPPY BIRD (플래피 버드)
+        // ==========================================
+        function initFlappyBirdGame(container) {
+            container.innerHTML = `
+                <div class="flex flex-col items-center justify-center w-full max-w-lg">
+                    <div class="flex items-center justify-between w-full px-4 mb-2 text-xs text-slate-300 font-bold">
+                        <span>점수: <strong id="flappyScore" class="text-cyan-400 text-base">0</strong></span>
+                        <span class="text-slate-400">스페이스바 또는 화면 터치로 점프</span>
+                    </div>
+                    <canvas id="flappyCanvas" width="360" height="480" class="bg-slate-900 border-2 border-slate-700 rounded-xl max-w-full h-auto shadow-inner cursor-pointer"></canvas>
+                </div>
+            `;
+
+            const canvas = document.getElementById('flappyCanvas');
+            const ctx = canvas.getContext('2d');
+
+            let bird = { x: 50, y: 200, vy: 0, gravity: 0.35, jump: -6.5, size: 12 };
+            let pipes = [];
+            let frame = 0;
+            let score = 0;
+            let gameOver = false;
+
+            function doJump() {
+                if (gameOver) return;
+                bird.vy = bird.jump;
+            }
+
+            canvas.addEventListener('click', doJump);
+            const keyUpHandler = (e) => {
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    doJump();
+                }
+            };
+            document.addEventListener('keydown', keyUpHandler);
+
+            if (gameLoopTimer) clearInterval(gameLoopTimer);
+            gameLoopTimer = setInterval(() => {
+                if (gameOver) return;
+                frame++;
+
+                // Bird Physics
+                bird.vy += bird.gravity;
+                bird.y += bird.vy;
+
+                // Ceiling/Floor collision
+                if (bird.y + bird.size >= canvas.height || bird.y - bird.size <= 0) {
+                    endFlappy();
+                    return;
+                }
+
+                // Pipe Spawning
+                if (frame % 90 === 0) {
+                    const gap = 120;
+                    const minTop = 40;
+                    const maxTop = canvas.height - gap - 60;
+                    const topH = Math.floor(Math.random() * (maxTop - minTop + 1)) + minTop;
+                    pipes.push({
+                        x: canvas.width,
+                        top: topH,
+                        bottom: canvas.height - topH - gap,
+                        passed: false
+                    });
+                }
+
+                // Update Pipes
+                for (let i = pipes.length - 1; i >= 0; i--) {
+                    let p = pipes[i];
+                    p.x -= 2;
+
+                    // Score Increment
+                    if (!p.passed && p.x + 40 < bird.x) {
+                        p.passed = true;
+                        score++;
+                        document.getElementById('flappyScore').textContent = score;
+                    }
+
+                    // Pipe Collision
+                    if (bird.x + bird.size > p.x && bird.x - bird.size < p.x + 40) {
+                        if (bird.y - bird.size < p.top || bird.y + bird.size > canvas.height - p.bottom) {
+                            endFlappy();
+                            return;
+                        }
+                    }
+
+                    // Remove off-screen pipes
+                    if (p.x < -50) pipes.splice(i, 1);
+                }
+
+                // Clear Draw
+                ctx.fillStyle = '#0b132b';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                // Draw Pipes
+                pipes.forEach(p => {
+                    ctx.fillStyle = '#10b981'; // pipe color
+                    ctx.fillRect(p.x, 0, 40, p.top);
+                    ctx.fillRect(p.x, canvas.height - p.bottom, 40, p.bottom);
+                    ctx.strokeStyle = '#059669';
+                    ctx.strokeRect(p.x, 0, 40, p.top);
+                    ctx.strokeRect(p.x, canvas.height - p.bottom, 40, p.bottom);
+                });
+
+                // Draw Bird
+                ctx.fillStyle = '#f59e0b';
+                ctx.beginPath();
+                ctx.arc(bird.x, bird.y, bird.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(bird.x + 4, bird.y - 3, 3, 0, Math.PI * 2);
+                ctx.fill();
+
+            }, 1000 / 60);
+
+            function endFlappy() {
+                gameOver = true;
+                clearInterval(gameLoopTimer);
+                document.removeEventListener('keydown', keyUpHandler);
+                canvas.removeEventListener('click', doJump);
+                saveHighScore('flappy', score);
+
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                ctx.fillStyle = '#f87171';
+                ctx.font = 'bold 24px Noto Sans KR';
+                ctx.textAlign = 'center';
+                ctx.fillText('추락했습니다!', canvas.width / 2, canvas.height / 2 - 15);
+
+                ctx.fillStyle = '#f1f5f9';
+                ctx.font = '16px Noto Sans KR';
+                ctx.fillText(`최종 점수: ${score}점`, canvas.width / 2, canvas.height / 2 + 20);
+            }
+        }
+
+
+        // ==========================================
+        // GAME 4: REACTION TIME TEST (순발력 테스트)
+        // ==========================================
+        function initReactionTestGame(container) {
+            container.innerHTML = `
+                <div class="max-w-md w-full h-80 flex flex-col items-center justify-center p-6 text-center rounded-2xl cursor-pointer transition select-none bg-rose-600 text-white" id="reactionBox" onclick="handleReactionClick()">
+                    <i class="fa-solid fa-bolt text-5xl mb-3 animate-pulse"></i>
+                    <h3 class="text-xl font-bold" id="reactionTitle">준비... (초록색이 될 때 클릭!)</h3>
+                    <p class="text-xs opacity-80 mt-2" id="reactionSub">화면이 초록색으로 변하면 즉시 눌러주세요.</p>
+                </div>
+            `;
+
+            const box = document.getElementById('reactionBox');
+            const title = document.getElementById('reactionTitle');
+            const sub = document.getElementById('reactionSub');
+
+            let state = 'waiting'; // waiting, ready, done
+            let startTime = 0;
+            let timerTimeout = null;
+
+            // Start countdown to green
+            const randomDelay = Math.floor(Math.random() * 3000) + 2000;
+            timerTimeout = setTimeout(() => {
+                if (state === 'waiting') {
+                    state = 'ready';
+                    box.className = "max-w-md w-full h-80 flex flex-col items-center justify-center p-6 text-center rounded-2xl cursor-pointer transition select-none bg-emerald-500 text-white shadow-lg shadow-emerald-500/30";
+                    title.textContent = "지금 클릭하세요!!!";
+                    sub.textContent = "빠르게 터치!";
+                    startTime = Date.now();
+                }
+            }, randomDelay);
+
+            window.handleReactionClick = function() {
+                if (state === 'waiting') {
+                    clearTimeout(timerTimeout);
+                    state = 'early';
+                    box.className = "max-w-md w-full h-80 flex flex-col items-center justify-center p-6 text-center rounded-2xl cursor-pointer transition select-none bg-amber-600 text-white";
+                    title.textContent = "너무 빨랐습니다! 😅";
+                    sub.textContent = "초록색으로 바뀐 뒤 클릭해야 합니다. 클릭하여 다시 시도.";
+                } else if (state === 'ready') {
+                    const diff = Date.now() - startTime;
+                    state = 'done';
+                    box.className = "max-w-md w-full h-80 flex flex-col items-center justify-center p-6 text-center rounded-2xl cursor-pointer transition select-none bg-indigo-600 text-white";
+                    title.textContent = `${diff} ms`;
+                    
+                    let grade = '보통';
+                    if (diff < 200) grade = '신급 순발력⚡';
+                    else if (diff < 250) grade = '상위 1% 프로게이머급🔥';
+                    else if (diff < 320) grade = '우수한 반응속도👍';
+
+                    sub.textContent = `평가: ${grade}. 다시 테스트하려면 클릭하세요.`;
+                    // Save score in terms of points (1000 - diff)
+                    const calculatedScore = Math.max(0, 1000 - diff);
+                    saveHighScore('reaction', `${diff}ms`);
+                } else {
+                    initReactionTestGame(container);
+                }
+            };
+        }
+
+
+        // ==========================================
+        // GAME 5: MEMORY CARD MATCH (기억력 카드 뒤집기)
+        // ==========================================
+        function initMemoryMatchGame(container) {
+            const icons = ['🐱', '🐶', '🦊', '🐸', '🐼', '🦁', '🐵', '🐰'];
+            let cards = [...icons, ...icons].sort(() => Math.random() - 0.5);
+
+            let flipped = [];
+            let matched = 0;
+            let moves = 0;
+
+            container.innerHTML = `
+                <div class="flex flex-col items-center w-full max-w-md">
+                    <div class="flex items-center justify-between w-full mb-4 text-xs font-bold text-slate-300">
+                        <span>시도 횟수: <strong id="memMoves" class="text-cyan-400">0</strong> 회</span>
+                        <span>남은 짝: <strong id="memPairs" class="text-emerald-400">8</strong> 개</span>
+                    </div>
+                    <div class="grid grid-cols-4 gap-3 w-full" id="cardGrid">
+                        ${cards.map((icon, idx) => `
+                            <button onclick="flipCard(${idx})" id="card-${idx}" data-icon="${icon}" class="h-20 bg-slate-800 border border-slate-700 rounded-xl text-3xl flex items-center justify-center transition-all duration-300 hover:border-cyan-500 active:scale-95">
+                                ❓
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+
+            window.flipCard = function(idx) {
+                const btn = document.getElementById(`card-${idx}`);
+                if (btn.disabled || flipped.includes(idx) || flipped.length >= 2) return;
+
+                btn.textContent = btn.dataset.icon;
+                btn.classList.remove('bg-slate-800');
+                btn.classList.add('bg-cyan-950', 'border-cyan-400');
+                flipped.push(idx);
+
+                if (flipped.length === 2) {
+                    moves++;
+                    document.getElementById('memMoves').textContent = moves;
+
+                    const [first, second] = flipped;
+                    const btn1 = document.getElementById(`card-${first}`);
+                    const btn2 = document.getElementById(`card-${second}`);
+
+                    if (btn1.dataset.icon === btn2.dataset.icon) {
+                        btn1.disabled = true;
+                        btn2.disabled = true;
+                        matched++;
+                        document.getElementById('memPairs').textContent = 8 - matched;
+                        flipped = [];
+
+                        if (matched === 8) {
+                            setTimeout(() => {
+                                const finalScore = Math.max(10, 100 - moves * 3);
+                                saveHighScore('memory', `${finalScore}점 (${moves}턴)`);
+                                showToast(`🎉 성공! ${moves}턴 만에 완성하셨습니다.`);
+                            }, 300);
+                        }
+                    } else {
+                        setTimeout(() => {
+                            btn1.textContent = '❓';
+                            btn2.textContent = '❓';
+                            btn1.className = 'h-20 bg-slate-800 border border-slate-700 rounded-xl text-3xl flex items-center justify-center transition-all duration-300 hover:border-cyan-500';
+                            btn2.className = 'h-20 bg-slate-800 border border-slate-700 rounded-xl text-3xl flex items-center justify-center transition-all duration-300 hover:border-cyan-500';
+                            flipped = [];
+                        }, 700);
+                    }
+                }
+            };
+        }
+
+
+        // ==========================================
+        // GAME 6: COLOR FINDER (다른 색깔 찾기)
+        // ==========================================
+        function initColorFindGame(container) {
+            let score = 0;
+            let timeLeft = 15;
+            let timer = null;
+
+            function renderStage() {
+                const gridSize = Math.min(6, 2 + Math.floor(score / 3)); // Grid grows 2x2 up to 6x6
+                const count = gridSize * gridSize;
+
+                // Base Color Generation
+                const r = Math.floor(Math.random() * 200) + 30;
+                const g = Math.floor(Math.random() * 200) + 30;
+                const b = Math.floor(Math.random() * 200) + 30;
+
+                const baseColor = `rgb(${r}, ${g}, ${b})`;
+
+                // Target color with slight offset decreasing with score
+                const offset = Math.max(8, 45 - score * 2);
+                const targetColor = `rgb(${Math.min(255, r + offset)}, ${Math.min(255, g + offset)}, ${Math.min(255, b + offset)})`;
+
+                const targetIdx = Math.floor(Math.random() * count);
+
+                container.innerHTML = `
+                    <div class="flex flex-col items-center w-full max-w-sm">
+                        <div class="flex items-center justify-between w-full mb-3 text-xs font-bold text-slate-300">
+                            <span>점수: <strong id="colorScore" class="text-cyan-400 text-base">${score}</strong></span>
+                            <span>남은 시간: <strong id="colorTimer" class="text-rose-400 text-base">${timeLeft}s</strong></span>
+                        </div>
+                        <div class="grid gap-2 w-full aspect-square p-2 bg-slate-900 border border-slate-800 rounded-2xl shadow-inner" style="grid-template-columns: repeat(${gridSize}, minmax(0, 1fr));">
+                            ${Array.from({ length: count }).map((_, i) => `
+                                <button onclick="clickColorTile(${i === targetIdx})" 
+                                        style="background-color: ${i === targetIdx ? targetColor : baseColor}" 
+                                        class="w-full h-full rounded-xl transition transform active:scale-95 shadow-sm">
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (gameLoopTimer) clearInterval(gameLoopTimer);
+            gameLoopTimer = setInterval(() => {
+                timeLeft--;
+                const elem = document.getElementById('colorTimer');
+                if (elem) elem.textContent = `${timeLeft}s`;
+
+                if (timeLeft <= 0) {
+                    clearInterval(gameLoopTimer);
+                    saveHighScore('color', score);
+                    container.innerHTML = `
+                        <div class="text-center p-6">
+                            <h3 class="text-2xl font-bold text-rose-400 mb-2">타임 오버! ⏰</h3>
+                            <p class="text-slate-200 text-sm mb-4">최종 맞춘 단계: <strong class="text-cyan-400 text-lg">${score}</strong> 단</p>
+                            <button onclick="initColorFindGame(document.getElementById('gameContainer'))" class="px-5 py-2.5 bg-cyan-600 hover:bg-cyan-500 text-white font-bold rounded-xl transition">
+                                다시 하기
+                            </button>
+                        </div>
+                    `;
+                }
+            }, 1000);
+
+            window.clickColorTile = function(isCorrect) {
+                if (isCorrect) {
+                    score++;
+                    timeLeft = Math.min(20, timeLeft + 1); // bonus time
+                    renderStage();
+                } else {
+                    timeLeft = Math.max(0, timeLeft - 2); // penalty
+                    const elem = document.getElementById('colorTimer');
+                    if (elem) elem.textContent = `${timeLeft}s`;
+                }
+            };
+
+            renderStage();
+        }
+    </script>
+</body>
+</html>
